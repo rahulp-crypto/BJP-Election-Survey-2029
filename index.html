@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kerala 2029 General Election Survey</title>
+    
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Load React and ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Load Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fadeIn {
+            animation: fadeIn 0.3s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- This is where our React app will render -->
+    <div id="root"></div>
+
+    <!-- React App Code -->
+    <script type="text/babel">
+        const { useState, useMemo } = React;
+
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwmsaT10idrxG0GZ1sCGeFpfEjcAgCeoAY44cPR3pSRdqYq3RnCejZo3lPPGqeKs2-U/exec";
+
+        const FIELD_ASSOCIATES = [
+            { name: 'Deepak', lokSabha: 'Thiruvananthapuram Lok Sabha' },
+            { name: 'Jijo', lokSabha: 'Attingal Lok Sabha' },
+            { name: 'Aromal', lokSabha: 'Kollam Lok Sabha' },
+            { name: 'Anil', lokSabha: 'Alappuzha Lok Sabha' },
+            { name: 'Saneesh', lokSabha: 'Pathanamthitta Lok Sabha' },
+            { name: 'Sreehari', lokSabha: 'Thrissur Lok Sabha' },
+            { name: 'Prasad', lokSabha: 'Palakkad Lok Sabha' },
+        ];
+
+        const ASSEMBLY_CONSTITUENCIES = {
+            'Thiruvananthapuram Lok Sabha': ['Kazhakkoottam', 'Vattiyoorkavu', 'Thiruvananthapuram Central', 'Nemom', 'Parasala', 'Neyyattinkara', 'Kovalam'],
+            'Attingal Lok Sabha': ['Varkala', 'Attingal (SC)', 'Chirayinkeezhu (SC)', 'Nedumangad', 'Vamanapuram', 'Aruvikkara', 'Kattakkada'],
+            'Kollam Lok Sabha': ['Chavara', 'Punalur', 'Chadayamangalam', 'Kundara', 'Kollam', 'Eravipuram', 'Chathannoor'],
+            'Alappuzha Lok Sabha': ['Aroor', 'Cherthala', 'Alappuzha', 'Ambalappuzha', 'Haripad', 'Kayamkulam', 'Karunagappally'],
+            'Pathanamthitta Lok Sabha': ['Kanjirappally', 'Poonjar', 'Thiruvalla', 'Ranni', 'Aranmula', 'Konni', 'Adoor (SC)'],
+            'Thrissur Lok Sabha': ['Guruvayur', 'Manalur', 'Ollur', 'Thrissur', 'Nattika (SC)', 'Irinjalakuda', 'Puthukkad'],
+            'Palakkad Lok Sabha': ['Pattambi', 'Shornur', 'Ottapalam', 'Kongad (SC)', 'Mannarkkad', 'Malampuzha', 'Palakkad'],
+        };
+
+        const App = () => {
+            const [activeTab, setActiveTab] = useState(1);
+            const [formData, setFormData] = useState({
+                associateName: '',
+                lokSabha: '',
+                assemblyConstituency: '',
+                gender: '',
+                ageGroup: '',
+                religion: '',
+                socialCategory: '',
+                politicalPreference: '',
+            });
+            const [errors, setErrors] = useState({});
+            const [submitSuccess, setSubmitSuccess] = useState(false);
+            const [isSubmitting, setIsSubmitting] = useState(false);
+
+            const handleChange = (e) => {
+                const { name, value } = e.target;
+                let newFormData = { ...formData, [name]: value };
+
+                if (name === 'associateName') {
+                    const associate = FIELD_ASSOCIATES.find(a => a.name === value);
+                    newFormData.lokSabha = associate ? associate.lokSabha : '';
+                    newFormData.assemblyConstituency = '';
+                }
+
+                if (name === 'religion') {
+                    newFormData.socialCategory = '';
+                }
+
+                setFormData(newFormData);
+                if (errors[name]) {
+                    setErrors(prev => ({ ...prev, [name]: null }));
+                }
+            };
+
+            const validateTab1 = () => {
+                let newErrors = {};
+                if (!formData.associateName) newErrors.associateName = 'Field Associate is required';
+                if (!formData.assemblyConstituency) newErrors.assemblyConstituency = 'Assembly Constituency is required';
+                setErrors(newErrors);
+                return Object.keys(newErrors).length === 0;
+            };
+
+            const validateTab2 = () => {
+                let newErrors = {};
+                if (!formData.gender) newErrors.gender = 'Gender is required';
+                if (!formData.ageGroup) newErrors.ageGroup = 'Age Group is required';
+                if (!formData.politicalPreference) newErrors.politicalPreference = 'Political Preference is required';
+                setErrors(newErrors);
+                return Object.keys(newErrors).length === 0;
+            };
+
+            const nextTab = () => {
+                if (validateTab1()) {
+                    setActiveTab(2);
+                }
+            };
+
+            const prevTab = () => {
+                setActiveTab(1);
+                setSubmitSuccess(false);
+            };
+
+            const handleSubmit = async (e) => {
+                e.preventDefault();
+                if (validateTab2()) {
+                    setIsSubmitting(true);
+                    
+                    try {
+                        const response = await fetch(SCRIPT_URL, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'text/plain;charset=utf-8',
+                            },
+                            body: JSON.stringify({
+                                timestamp: new Date().toLocaleString(),
+                                ...formData
+                            })
+                        });
+
+                        setSubmitSuccess(true);
+                        
+                        setFormData({
+                            associateName: formData.associateName, 
+                            lokSabha: formData.lokSabha,
+                            assemblyConstituency: formData.assemblyConstituency,
+                            gender: '',
+                            ageGroup: '',
+                            religion: '',
+                            socialCategory: '',
+                            politicalPreference: '',
+                        });
+                        
+                        setTimeout(() => {
+                            setSubmitSuccess(false);
+                            setActiveTab(1);
+                        }, 3000);
+                        
+                    } catch (error) {
+                        console.error('Submission failed:', error);
+                        alert("Failed to submit to Google Sheets.");
+                    } finally {
+                        setIsSubmitting(false);
+                    }
+                }
+            };
+
+            const availableAssemblyConstituencies = useMemo(() => {
+                return formData.lokSabha ? ASSEMBLY_CONSTITUENCIES[formData.lokSabha] || [] : [];
+            }, [formData.lokSabha]);
+
+            const showHinduCategories = formData.religion === 'Hindu';
+            const showChristianCategories = formData.religion === 'Christian'; 
+
+            return (
+                <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4 font-sans">
+                    <div className="w-full max-w-2xl bg-white rounded-xl shadow-lg overflow-hidden">
+                        
+                        <div className="bg-blue-600 text-white p-6 text-center">
+                            <h1 className="text-2xl font-bold">Kerala 2029 General Election</h1>
+                            <p className="text-sm opacity-80 mt-1">Field Survey Application - Confidential</p>
+                        </div>
+
+                        <div className="flex border-b border-gray-200">
+                            <button
+                                className={`flex-1 py-4 text-center font-medium transition-colors ${activeTab === 1 ? 'text-blue-600 border-b-2 border-blue-600 bg-blue-50' : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'}`}
+                                onClick={() => activeTab === 2 && setActiveTab(1)}
+                                disabled={activeTab === 1}
+                            >
+                                1. Field Associate Info
+                            </button>
+                            <button
+                                className={`flex-1 py-4 text-center font-medium transition-colors ${activeTab === 2 ? 'text-blue-600 border-b-2 border-blue-600 bg-blue-50' : 'text-gray-400 cursor-not-allowed'}`}
+                                disabled={true} 
+                            >
+                                2. Respondent Demographics
+                            </button>
+                        </div>
+
+                        <div className="p-6 sm:p-8">
+                            {submitSuccess && (
+                                <div className="mb-6 p-4 bg-green-50 border-l-4 border-green-500 text-green-700 rounded">
+                                    <p className="font-bold">Survey Submitted Successfully!</p>
+                                    <p className="text-sm">Preparing for the next respondent...</p>
+                                </div>
+                            )}
+
+                            <form onSubmit={handleSubmit}>
+                                {activeTab === 1 && (
+                                    <div className="space-y-6 animate-fadeIn">
+                                        <div>
+                                            <label htmlFor="associateName" className="block text-sm font-medium text-gray-700 mb-1">
+                                                Field Associate Name <span className="text-red-500">*</span>
+                                            </label>
+                                            <select
+                                                id="associateName"
+                                                name="associateName"
+                                                value={formData.associateName}
+                                                onChange={handleChange}
+                                                className={`mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md border ${errors.associateName ? 'border-red-500' : ''}`}
+                                            >
+                                                <option value="">Select Associate</option>
+                                                {FIELD_ASSOCIATES.map(a => (
+                                                    <option key={a.name} value={a.name}>{a.name}</option>
+                                                ))}
+                                            </select>
+                                            {errors.associateName && <p className="mt-1 text-sm text-red-600">{errors.associateName}</p>}
+                                        </div>
+
+                                        <div>
+                                            <label className="block text-sm font-medium text-gray-700 mb-1">
+                                                Lok Sabha Constituency
+                                            </label>
+                                            <input
+                                                type="text"
+                                                readOnly
+                                                value={formData.lokSabha || 'Auto-filled based on Associate'}
+                                                className="mt-1 block w-full px-3 py-2 bg-gray-100 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm text-gray-600"
+                                            />
+                                        </div>
+
+                                        <div>
+                                            <label htmlFor="assemblyConstituency" className="block text-sm font-medium text-gray-700 mb-1">
+                                                Assembly Constituency <span className="text-red-500">*</span>
+                                            </label>
+                                            <select
+                                                id="assemblyConstituency"
+                                                name="assemblyConstituency"
+                                                value={formData.assemblyConstituency}
+                                                onChange={handleChange}
+                                                disabled={!formData.lokSabha}
+                                                className={`mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md border ${errors.assemblyConstituency ? 'border-red-500' : ''} ${!formData.lokSabha ? 'bg-gray-100 cursor-not-allowed' : ''}`}
+                                            >
+                                                <option value="">Select Assembly Constituency</option>
+                                                {availableAssemblyConstituencies.map(ac => (
+                                                    <option key={ac} value={ac}>{ac}</option>
+                                                ))}
+                                            </select>
+                                            {errors.assemblyConstituency && <p className="mt-1 text-sm text-red-600">{errors.assemblyConstituency}</p>}
+                                        </div>
+
+                                        <div className="pt-4 flex justify-end">
+                                            <button
+                                                type="button"
+                                                onClick={nextTab}
+                                                className="inline-flex justify-center py-2 px-6 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                                            >
+                                                Next Step
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {activeTab === 2 && (
+                                    <div className="space-y-6 animate-fadeIn">
+                                        <div className="grid grid-cols-1 gap-y-6 gap-x-4 sm:grid-cols-2">
+                                            
+                                            <div>
+                                                <label htmlFor="gender" className="block text-sm font-medium text-gray-700 mb-1">
+                                                    Gender <span className="text-red-500">*</span>
+                                                </label>
+                                                <select
+                                                    id="gender"
+                                                    name="gender"
+                                                    value={formData.gender}
+                                                    onChange={handleChange}
+                                                    className={`mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md border ${errors.gender ? 'border-red-500' : ''}`}
+                                                >
+                                                    <option value="">Select Gender</option>
+                                                    <option value="Male">Male</option>
+                                                    <option value="Female">Female</option>
+                                                    <option value="Other">Other</option>
+                                                </select>
+                                                {errors.gender && <p className="mt-1 text-sm text-red-600">{errors.gender}</p>}
+                                            </div>
+
+                                            <div>
+                                                <label htmlFor="ageGroup" className="block text-sm font-medium text-gray-700 mb-1">
+                                                    Age Group <span className="text-red-500">*</span>
+                                                </label>
+                                                <select
+                                                    id="ageGroup"
+                                                    name="ageGroup"
+                                                    value={formData.ageGroup}
+                                                    onChange={handleChange}
+                                                    className={`mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md border ${errors.ageGroup ? 'border-red-500' : ''}`}
+                                                >
+                                                    <option value="">Select Age Group</option>
+                                                    <option value="18-25">18–25</option>
+                                                    <option value="26-33">26–33</option>
+                                                    <option value="34-50">34–50</option>
+                                                    <option value="51-65">51–65</option>
+                                                    <option value="66+">66+</option>
+                                                </select>
+                                                {errors.ageGroup && <p className="mt-1 text-sm text-red-600">{errors.ageGroup}</p>}
+                                            </div>
+                                        </div>
+
+                                        <div className="border-t border-gray-200 pt-4 pb-2">
+                                            <h3 className="text-sm font-medium text-gray-900 mb-4">Community / Social Category (Optional)</h3>
+                                            <div className="bg-yellow-50 p-3 rounded-md mb-4 text-xs text-yellow-800 border border-yellow-200">
+                                                <strong>Notice:</strong> This information is for aggregate survey classification only. Respondents should answer voluntarily.
+                                            </div>
+                                            
+                                            <div className="grid grid-cols-1 gap-y-6 gap-x-4 sm:grid-cols-2">
+                                                <div>
+                                                    <label htmlFor="religion" className="block text-sm font-medium text-gray-700 mb-1">
+                                                        Religion
+                                                    </label>
+                                                    <select
+                                                        id="religion"
+                                                        name="religion"
+                                                        value={formData.religion}
+                                                        onChange={handleChange}
+                                                        className="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md border"
+                                                    >
+                                                        <option value="">Select Religion (Optional)</option>
+                                                        <option value="Hindu">Hindu</option>
+                                                        <option value="Muslim">Muslim</option>
+                                                        <option value="Christian">Christian</option>
+                                                    </select>
+                                                </div>
+
+                                                {showHinduCategories && (
+                                                    <div className="animate-fadeIn">
+                                                        <label htmlFor="socialCategory" className="block text-sm font-medium text-gray-700 mb-1">
+                                                            Social Category (Hindu)
+                                                        </label>
+                                                        <select
+                                                            id="socialCategory"
+                                                            name="socialCategory"
+                                                            value={formData.socialCategory}
+                                                            onChange={handleChange}
+                                                            className="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md border"
+                                                        >
+                                                            <option value="">Select Category</option>
+                                                            <option value="Nair">Nair</option>
+                                                            <option value="Ezhava">Ezhava</option>
+                                                            <option value="SC/ST">SC/ST</option>
+                                                            <option value="Brahmin">Brahmin</option>
+                                                            <option value="Viswakarma">Viswakarma</option>
+                                                        </select>
+                                                    </div>
+                                                )}
+
+                                                {showChristianCategories && (
+                                                    <div className="animate-fadeIn">
+                                                        <label htmlFor="socialCategory" className="block text-sm font-medium text-gray-700 mb-1">
+                                                            Social Category (Christian)
+                                                        </label>
+                                                        <select
+                                                            id="socialCategory"
+                                                            name="socialCategory"
+                                                            value={formData.socialCategory}
+                                                            onChange={handleChange}
+                                                            className="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md border"
+                                                        >
+                                                            <option value="">Select Category</option>
+                                                            <option value="Roman Catholic">Roman Catholic</option>
+                                                            <option value="Syrian Catholic">Syrian Catholic</option>
+                                                            <option value="Latin Catholic">Latin Catholic</option>
+                                                            <option value="Jacobite">Jacobite</option>
+                                                            <option value="Others">Others</option>
+                                                        </select>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+
+                                        <div className="border-t border-gray-200 pt-4">
+                                            <h3 className="text-lg font-medium text-gray-900 mb-4">Political Opinion</h3>
+                                            <div className="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                                                <label className="text-base font-medium text-gray-900">
+                                                    In the upcoming Lok Sabha election, which alliance would you be most likely to vote for? <span className="text-red-500">*</span>
+                                                </label>
+                                                <p className="text-sm text-gray-500 mb-4">Mandatory anonymous question.</p>
+                                                
+                                                <div className="space-y-3">
+                                                    {['LDF', 'UDF', 'NDA', 'Other'].map((alliance) => (
+                                                        <div key={alliance} className="flex items-center">
+                                                            <input
+                                                                id={`alliance-${alliance}`}
+                                                                name="politicalPreference"
+                                                                type="radio"
+                                                                value={alliance}
+                                                                checked={formData.politicalPreference === alliance}
+                                                                onChange={handleChange}
+                                                                className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300"
+                                                            />
+                                                            <label htmlFor={`alliance-${alliance}`} className="ml-3 block text-sm font-medium text-gray-700">
+                                                                {alliance}
+                                                            </label>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                                {errors.politicalPreference && <p className="mt-2 text-sm text-red-600">{errors.politicalPreference}</p>}
+                                            </div>
+                                        </div>
+
+                                        <div className="pt-4 flex justify-between">
+                                            <button
+                                                type="button"
+                                                onClick={prevTab}
+                                                disabled={isSubmitting}
+                                                className="inline-flex justify-center py-2 px-4 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
+                                            >
+                                                Back
+                                            </button>
+                                            <button
+                                                type="submit"
+                                                disabled={isSubmitting}
+                                                className="inline-flex justify-center items-center py-2 px-8 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 disabled:opacity-70 transition-all"
+                                            >
+                                                {isSubmitting ? (
+                                                    <>
+                                                        <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                                        </svg>
+                                                        Submitting...
+                                                    </>
+                                                ) : (
+                                                    'Submit Survey'
+                                                )}
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
